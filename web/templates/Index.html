@@ -2,125 +2,112 @@
 {% block title %}Athenaeum — Shelf{% endblock %}
 
 {% block content %}
-  <section class="shelf-head">
-    <h1>Your shelf</h1>
-    <form class="search-form" method="get" action="{{ url_for('index') }}">
-      <input type="text" name="q" value="{{ search }}" placeholder="Search titles &amp; authors&hellip;">
-      <button type="submit">Search</button>
+<section class="shelf-head">
+  <div>
+    <h1 class="prompt"><span class="u">esmerald@athenaeum</span><span class="d">:</span><span
+        class="p">~/shelf</span><span class="d"> $ </span>ls -l <span class="d">(ᵔᴥᵔ)</span></h1>
+    <p class="prompt-sub">total {{ books|length }} &middot; {{ 'nothing is on fire.' if books else 'the shelf is
+      suspiciously quiet.' }}</p>
+  </div>
+  <form class="search-form" method="get" action="{{ url_for('index') }}">
+    <label for="q" class="grep">grep -i "</label>
+    <input type="text" id="q" name="q" value="{{ search }}" placeholder="search" autocomplete="off">
+    <span class="grep">"</span>
+    <button type="submit" aria-label="Search">&crarr;</button>
+  </form>
+</section>
+
+<nav class="filter-tabs">
+  <span class="flag">--status=</span>
+  <a href="{{ url_for('index') }}" class="{{ 'active' if not active_status }}">all<span class="count">{{ total
+      }}</span></a>
+  <a href="{{ url_for('index', status='want-to-read') }}"
+    class="{{ 'active' if active_status == 'want-to-read' }}">want<span class="count">{{ counts.get('want-to-read', 0)
+      }}</span></a>
+  <a href="{{ url_for('index', status='reading') }}" class="{{ 'active' if active_status == 'reading' }}">reading<span
+      class="count">{{ counts.get('reading', 0) }}</span></a>
+  <a href="{{ url_for('index', status='read') }}" class="{{ 'active' if active_status == 'read' }}">read<span
+      class="count">{{ counts.get('read', 0) }}</span></a>
+</nav>
+
+{% if all_tags %}
+{% set ns = namespace(extra=0) %}
+<div class="tag-row">
+  <span class="flag">--tag=</span>
+  {% for t in all_tags %}
+  {% set is_extra = loop.index > 8 and t.name != active_tag %}
+  {% if is_extra %}{% set ns.extra = ns.extra + 1 %}{% endif %}
+  <a href="{{ url_for('index', tag=t.name) }}"
+    class="tag-chip {{ 'active' if active_tag == t.name }}{{ ' extra' if is_extra }}">{{ t.name }}<span
+      class="tag-count">{{ t.c }}</span></a>
+  {% endfor %}
+  {% if ns.extra %}
+  <button type="button" class="tag-chip more-toggle" data-tag-toggle aria-expanded="false"
+    data-more="+{{ ns.extra }} more" data-less="show less">+{{ ns.extra }} more</button>
+  {% endif %}
+  {% if active_tag %}
+  <a href="{{ url_for('index') }}" class="tag-chip clear">clear ×</a>
+  {% endif %}
+</div>
+{% endif %}
+
+{% if books %}
+<div class="ls-head" aria-hidden="true">
+  <span>id</span><span>status</span><span>rating</span><span>title — author tags</span><span></span>
+</div>
+<ul class="book-list">
+  {% for book in books %}
+  <li class="book-card status-{{ book.status }}">
+    <span class="book-id">{{ '%02d'|format(book.id) }}</span>
+
+    <form method="post" action="{{ url_for('update_status', book_id=book.id) }}" class="status-form">
+      <select name="status" class="status-pill" aria-label="Status" onchange="this.form.submit()">
+        <option value="want-to-read" {{ 'selected' if book.status=='want-to-read' }}>want-to-read</option>
+        <option value="reading" {{ 'selected' if book.status=='reading' }}>reading</option>
+        <option value="read" {{ 'selected' if book.status=='read' }}>read</option>
+      </select>
     </form>
-  </section>
 
-  <nav class="filter-tabs">
-    <a href="{{ url_for('index') }}" class="{{ 'active' if not active_status }}">
-      All <span class="count">{{ total }}</span>
-    </a>
-    <a href="{{ url_for('index', status='want-to-read') }}" class="{{ 'active' if active_status == 'want-to-read' }}">
-      Want to read <span class="count">{{ counts.get('want-to-read', 0) }}</span>
-    </a>
-    <a href="{{ url_for('index', status='reading') }}" class="{{ 'active' if active_status == 'reading' }}">
-      Reading <span class="count">{{ counts.get('reading', 0) }}</span>
-    </a>
-    <a href="{{ url_for('index', status='read') }}" class="{{ 'active' if active_status == 'read' }}">
-      Read <span class="count">{{ counts.get('read', 0) }}</span>
-    </a>
-  </nav>
-
-  {% if all_tags %}
-  {% set ns = namespace(extra=0) %}
-    <div class="tag-row">
-      <span class="tag-row-label">tags:</span>
-      {% for t in all_tags %}
-        {% set is_extra = loop.index > 8 and t.name != active_tag %}
-        {% if is_extra %}{% set ns.extra = ns.extra + 1 %}{% endif %}
-        <a href="{{ url_for('index', tag=t.name) }}" class="tag-chip {{ 'active' if active_tag == t.name }}{{ ' extra' if is_extra }}">{{ t.name }} <span class="tag-count">{{ t.c }}</span></a>
+    <form method="post" action="{{ url_for('rate_book', book_id=book.id) }}" class="star-form">
+      {% for i in range(5, 0, -1) %}
+      <button type="submit" name="rating" value="{{ i }}"
+        class="star-btn {{ 'filled' if book.rating and i <= book.rating }}"
+        aria-label="Rate {{ i }} star{{ 's' if i > 1 }}">★</button>
       {% endfor %}
-      {% if ns.extra %}
-        <button type="button" class="tag-chip more-toggle" data-tag-toggle aria-expanded="false" data-more="+{{ ns.extra }} more" data-less="show less">+{{ ns.extra }} more</button>
-      {% endif %}
-      {% if active_tag %}
-        <a href="{{ url_for('index') }}" class="tag-chip clear">clear ×</a>
+    </form>
+
+    <div class="book-main">
+      <a href="{{ url_for('edit_book', book_id=book.id) }}" class="book-title">{{ book.title }}</a>
+      <span class="book-author">{{ book.author or "unknown author" }}</span>
+      {% if book.tags %}
+      <span class="book-tags">
+        {% for t in book.tags[:2] %}<span class="tag-chip small">{{ t }}</span>{% endfor %}
+        {% if book.tags|length > 2 %}<span class="tag-chip small more" title="{{ book.tags[2:]|join(', ') }}">+{{
+          book.tags|length - 2 }}</span>{% endif %}
+      </span>
       {% endif %}
     </div>
-  {% endif %}
 
-  {% if books %}
-    <ul class="book-list">
-      {% for book in books %}
-        <li class="book-card {{ book.spine }}">
-          <div class="book-body">
-            <div class="book-cover">
-              {% if book.cover_filename %}
-                <img
-                  class="cover-img"
-                  src="{{ url_for('static', filename='covers/' + book.cover_filename) }}"
-                  alt=""
-                  loading="lazy"
-                  onerror="this.style.display='none'; this.nextElementSibling.classList.add('show');"
-                >
-              {% elif book.isbn %}
-                <img
-                  class="cover-img"
-                  src="https://covers.openlibrary.org/b/isbn/{{ book.isbn }}-M.jpg"
-                  alt=""
-                  loading="lazy"
-                  onload="if(this.naturalWidth<=1){this.style.display='none'; this.nextElementSibling.classList.add('show');}"
-                  onerror="this.style.display='none'; this.nextElementSibling.classList.add('show');"
-                >
-              {% endif %}
-              <div class="cover-fallback {{ 'show' if not book.cover_filename and not book.isbn }}">{{ book.title[0]|upper }}</div>
-            </div>
-            <div class="book-main">
-              <a href="{{ url_for('edit_book', book_id=book.id) }}" class="book-title">{{ book.title }}</a>
-              <div class="book-author">{{ book.author or "unknown author" }}</div>
-              <form method="post" action="{{ url_for('update_status', book_id=book.id) }}" class="status-form">
-                <select name="status" class="status-pill" aria-label="Status" onchange="this.form.submit()">
-                  <option value="want-to-read" {{ 'selected' if book.status == 'want-to-read' }}>Want to read</option>
-                  <option value="reading" {{ 'selected' if book.status == 'reading' }}>Reading</option>
-                  <option value="read" {{ 'selected' if book.status == 'read' }}>Read</option>
-                </select>
-              </form>
-            </div>
-          </div>
-
-          {% if book.tags %}
-          <div class="book-tags">
-            {% for t in book.tags[:2] %}<span class="tag-chip small">{{ t }}</span>{% endfor %}
-            {% if book.tags|length > 2 %}<span class="tag-chip small more" title="{{ book.tags[2:]|join(', ') }}">+{{ book.tags|length - 2 }}</span>{% endif %}
-          </div>
-          {% endif %}
-
-          <div class="book-actions">
-            <form method="post" action="{{ url_for('rate_book', book_id=book.id) }}" class="star-form">
-              {% for i in range(5, 0, -1) %}
-                <button type="submit" name="rating" value="{{ i }}"
-                        class="star-btn {{ 'filled' if book.rating and i <= book.rating }}"
-                        aria-label="Rate {{ i }} star{{ 's' if i > 1 }}">★</button>
-              {% endfor %}
-            </form>
-            <span class="icon-actions">
-              <a href="{{ url_for('edit_book', book_id=book.id) }}" class="icon-btn" aria-label="Edit" title="Edit">
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg>
-              </a>
-              <form method="post" action="{{ url_for('delete_book', book_id=book.id) }}" onsubmit="return confirm('Remove this book?');">
-                <button type="submit" class="icon-btn danger" aria-label="Remove" title="Remove">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1l1-12"/><path d="M9 7V4h6v3"/></svg>
-                </button>
-              </form>
-            </span>
-          </div>
-        </li>
-      {% endfor %}
-    </ul>
+    <div class="book-actions">
+      <a href="{{ url_for('edit_book', book_id=book.id) }}" class="cmd" aria-label="Edit">[edit]</a>
+      <form method="post" action="{{ url_for('delete_book', book_id=book.id) }}"
+        onsubmit="return confirm('Remove this book?');">
+        <button type="submit" class="cmd danger" aria-label="Remove">[rm]</button>
+      </form>
+    </div>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<div class="empty-state">
+  {% if search or active_status or active_tag %}
+  <p>Nothing matches that (｡•́︿•̀｡)</p>
+  <a href="{{ url_for('index') }}" class="cta-link">Maybe look for something else?</a>
   {% else %}
-    <div class="empty-state">
-      {% if search or active_status or active_tag %}
-        <p>Nothing matches that (｡•́︿•̀｡)</p>
-        <a href="{{ url_for('index') }}" class="cta-link">Maybe look for something else?</a>
-      {% else %}
-        <p>? Don't think you have read any book like that.. yet.</p>
-        <p>Have you read them? Or do you find one you intersted in?</p>
-        <a href="{{ url_for('add_book') }}" class="cta-link">Wanna add them?</a>
-      {% endif %}
-    </div>
+  <p>? Don't think you have read any book like that.. yet.</p>
+  <p>Have you read them? Or do you find one you intersted in?</p>
+  <a href="{{ url_for('add_book') }}" class="cta-link">Wanna add them?</a>
   {% endif %}
+</div>
+{% endif %}
 {% endblock %}

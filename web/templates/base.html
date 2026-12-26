@@ -1,38 +1,49 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>{% block title %}Athenaeum{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,700;1,9..144,500&family=Space+Mono:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='Style.css') }}">
   <script src="{{ url_for('static', filename='form.js') }}" defer></script>
 </head>
+
 <body>
-  <header class="cover">
-    <div class="cover-inner">
-      <a href="{{ url_for('index') }}" class="wordmark">
-        <svg class="wordmark-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
-          <path d="M4 19c4-1 6-3 6-8V5c-4 1-6 4-6 8v6z"/>
-          <path d="M20 19c-4-1-6-3-6-8V5c4 1 6 4 6 8v6z"/>
-        </svg>
-        Athenaeum
-      </a>
-      <nav>
-        <a href="{{ url_for('index') }}" class="{{ 'active' if request.endpoint == 'index' }}">Shelf</a>
-        <a href="{{ url_for('add_book') }}" class="{{ 'active' if request.endpoint == 'add_book' }}">Add a book</a>
-        <a href="{{ url_for('stats') }}" class="{{ 'active' if request.endpoint == 'stats' }}">Status</a>
-      </nav>
+  <div class="win">
+    <div class="titlebar">
+      <span class="dot pink"></span><span class="dot butter"></span><span class="dot mint"></span>
+      <span class="titlebar-text">athenaeum — zsh</span>
     </div>
-  </header>
 
-  <main class="page">
-    {% block content %}{% endblock %}
-  </main>
+    <header class="cover">
+      <div class="cover-inner">
+        <a href="{{ url_for('index') }}" class="wordmark">
+          <svg class="wordmark-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"
+            aria-hidden="true">
+            <path d="M4 19c4-1 6-3 6-8V5c-4 1-6 4-6 8v6z" />
+            <path d="M20 19c-4-1-6-3-6-8V5c4 1 6 4 6 8v6z" />
+          </svg>
+          Athenaeum
+        </a>
+        <nav>
+          <a href="{{ url_for('index') }}" class="{{ 'active' if request.endpoint == 'index' }}">$ cd shelf</a>
+          <a href="{{ url_for('add_book') }}" class="{{ 'active' if request.endpoint == 'add_book' }}">$ add --book</a>
+          <a href="{{ url_for('stats') }}" class="{{ 'active' if request.endpoint == 'stats' }}">$ stats</a>
+        </nav>
+      </div>
+    </header>
 
-  <footer class="colophon">
-    <span>Bound locally in SQLite &middot; nothing, just this machine</span>
-  </footer>
+    <main class="page">
+      {% block content %}{% endblock %}
+    </main>
+
+    <footer class="colophon">
+      <span>Bound locally in SQLite &middot; nothing, just this machine</span>
+    </footer>
+  </div>
 </body>
+
 </html>
